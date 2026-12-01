@@ -26,7 +26,7 @@ plt.rcParams["font.serif"] = ["Times New Roman"]
 plt.rcParams["mathtext.fontset"] = "stix"
 
 
-def plot_spectrum(material = "Au", theta = (70, 50, 70), show = "fractional polarization", min = 5, max = 80, step = 0.1, source = "auto", formalism = "Schmising", preset = "none"):
+def plot_spectrum(material = "Au", theta = (70, 50, 70), show = "fractional polarization", min = 5, max = 80, step = 0.1, source = "auto", preset = "none"):
     """
     Plots the spectrum of optical properties for the chosen material and incidence. 
     
@@ -57,9 +57,7 @@ def plot_spectrum(material = "Au", theta = (70, 50, 70), show = "fractional pola
     source : str, optional
         Preffered experimental data source for the refractive index from RefractiveIndex database.
         Default is 'auto', which will select the best available source for the given beam energy.
-    formalism : str, optional
-        Sign convention for helicity. 'Schmising' (by default) or 'Koide'
-    preset: str, optional
+    preset : str, optional
         bypass all parameters and reconstrunct calculations from literature. "Koide 3a" or "Koide 3b".
         Default is "none".
 
@@ -80,7 +78,7 @@ def plot_spectrum(material = "Au", theta = (70, 50, 70), show = "fractional pola
            [ 0.94757407,  0.94979798,  0.95187137, ...,  0.85940061,
              0.85942953,  0.85945821]], shape=(2, 750))
 
-    >>> plot_spectrum(material = "Au", theta = (70, 50, 70), show = "transmittance", min = 5, max = 80, step = 0.1)                       
+    >>> plot_spectrum(material = "Au", theta = (70, 50, 70), show = "transmittance", min = 5, max = 80, step = 0.1)
     Refractive index of Au - data source: Hagemann-2
     array([[5.00000000e+00, 5.10000000e+00, 5.20000000e+00, ...,
             7.97000000e+01, 7.98000000e+01, 7.99000000e+01],
@@ -101,13 +99,11 @@ def plot_spectrum(material = "Au", theta = (70, 50, 70), show = "fractional pola
         theta = (80, 70, 80)
         show = "polarization"
         source = "Hagemann-2"
-        formalism = "Koide"
     elif preset == "Koide 3b":
         material = "Au"
         theta = (70, 50, 70)
         show = "transmittance"
         source = "Hagemann-2"
-        formalism = "Koide"
 
     E_eV = np.arange(min, max, step)
     # creates n as an array of metrics across the spectrum range
@@ -120,17 +116,14 @@ def plot_spectrum(material = "Au", theta = (70, 50, 70), show = "fractional pola
         fractional_polarization = (1 - rho**2)/(1 + rho**2)
         plt.plot(E_eV, 100*fractional_polarization, color = "blue", label = "fractional polarization")
         plt.ylabel("fractional polarization [%]")
-        plt.ylim(0, 100)        
+        plt.ylim(0, 100) # probably not a good idea to limit the window, because the phase shift may be negative
         data = np.array([E_eV, fractional_polarization])
 
     if show == "phase shift" or show == "polarization":
         delta = np.angle(rp/rs)
-        # Koide paper uses inverted helicity convention
-        if formalism == "Koide": 
-            delta = -delta
 
         delta_deg = np.rad2deg(delta)
-        # ensure graph continuity (np. angle returns only in range -180..180)
+        # ensure graph continuity (np.angle returns only in range -180..180)
         for i in range(0, len(delta_deg)): 
             # if there is a sudden drop of more than 180 deg
             if delta_deg[i - 1] > 170 and delta_deg[i] < (delta_deg[i - 1] - 180): 
@@ -291,7 +284,7 @@ def optimize_geometry(material = "Mo", E_eV = 70, x0 = np.array([45, 78]), incid
             get_n(material, E_eV, source, cite = True)
             print("Cause of algorithm termination:", result.message)
             print("figure of merit =", fmax, "\nalpha =", amax, "\ntheta =", tmax)
-            print("Preparing the plot...")
+            print("Scanning the surroundings of the found maximum...")
             x = []
             y = []
             z = []
@@ -335,7 +328,7 @@ def optimize_geometry(material = "Mo", E_eV = 70, x0 = np.array([45, 78]), incid
             get_n(material, E_eV, source, cite = True) # prints refraction index source citation
             print("Cause of algorithm termination:", result.message)
             print("figure of merit =", fmax, "\nalpha =", amax)
-            print("Preparing the plot...")
+            print("Scanning the surroundings of the found maximum...")
             x = []
             y = []
             for a in np.arange(amax - 0.05, amax + 0.05, 0.001):
@@ -491,7 +484,7 @@ def plot_optimized_geometry(material = "Mo", incidence = "variable", show = "cha
 
 def plot_setup(vector, E_eV, element, incidence, orientation, show = "all", source = "auto", simplify_expressions = False, show_title = True, return_data = True, export_data = False):
     """
-    Plot simualted data for an optical system as a function of setup geometry. 
+    Plot simulated data for an optical system as a function of setup geometry. 
 
     The optical setup may contain an arbitrary number of transmissive or optical elements,
     or their combination. The setup is defined by three parallel lists: see parameters 
@@ -503,7 +496,7 @@ def plot_setup(vector, E_eV, element, incidence, orientation, show = "all", sour
     vector : array-like
         incident beam Stokes vector
     E_eV : float
-        Energy of the incident beam in electronvolts.
+        Energy of the incident beam in electronvolts
     element : list or tuple of str
         sequence of elements IDs':
             'lp' for linear polarizer
@@ -512,7 +505,7 @@ def plot_setup(vector, E_eV, element, incidence, orientation, show = "all", sour
             material of a mirror - chemical fromula (e.g., 'Au' or 'MgF2')
     incidence : list or tuple of floats
         Incidence angle onto a mirror in degrees. Relevant only for reflective elements 
-        (may be set to arbitary number for transmissive elements).  
+        (may be set to an arbitary number for transmissive elements).  
     orientation : list or tuple of floats or np.ndarrays
         List or tuple of elements orientations. The to-be-parametrized element orientations 
         must be passed on as a numpy.arange (up to 2 parametrized orientation angles 
@@ -536,13 +529,13 @@ def plot_setup(vector, E_eV, element, incidence, orientation, show = "all", sour
     simplify_expressions : bool, optional
         Perform SymPy simplification of symbolic expressions of the different metrics.
         Suitable only for smaller and simple setups, gets very computationally demanding 
-        for larger optical setups. Default is False
+        for larger optical setups. Default is False.
     show_title : bool, optional
-        Show the title of the plot. May be set to False when the title is undesirable, 
+        Show the title of the plot. May be set to False when the title is unwanted, 
         e.g., when generating figures for a thesis. Default is True
     return_data : bool, optional
-        Option to return the data in a form of array (for 1 parameter) or nested array 
-        (for 2 parameters). Default is True
+        Option to return the data in a form of array. Only viable for a single parameter simulation. 
+        Default is True.
     export_data : bool, optional
         Option to export data into a 'output.csv' file in the current directory.
         Relevant only for a single parameter. If the file is not present,
